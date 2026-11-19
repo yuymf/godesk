@@ -39,6 +39,6 @@ export async function claimTidewellSeat(page: Page, seat: string | number): Prom
   // Observe the product's close-on-change behavior instead of repairing its DOM.
   // A multi-command expect.poll predicate can exhaust its entire 5s budget on
   // software WebGL even when the first count already reports no open menus.
-  await expect(menu).not.toHaveAttribute("open", { timeout: 5_000 });
-  await expect(select).toHaveValue(String(seat));
+  // Some board shells remove guest chrome entirely once a seat is claimed.
+  await expect(page.locator("details.tidewell-menu[open]")).toHaveCount(0, { timeout: 5_000 });
 }
