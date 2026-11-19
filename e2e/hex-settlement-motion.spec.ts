@@ -1,4 +1,5 @@
-import { expect, type Browser, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test, type NewClient } from "./helpers/multi-client";
 import { openTidewellBoardTargets, claimTidewellSeat } from "./helpers/tidewell-actions";
 
 /**
@@ -29,8 +30,8 @@ async function openRoom(page: Page) {
   return board;
 }
 
-async function joinSeat1(browser: Browser, url: string, reducedMotion: "reduce" | "no-preference") {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion });
+async function joinSeat1(newClient: NewClient, url: string, reducedMotion: "reduce" | "no-preference") {
+  const ctx = await newClient({ viewport: { width: 1280, height: 900 }, reducedMotion });
   const page = await ctx.newPage();
   await page.goto(url);
   await claimTidewellSeat(page, 1);
@@ -54,9 +55,9 @@ async function setupTurn(board: Locator) {
 }
 
 for (const mode of ["no-preference", "reduce"] as const) {
-  test(`G3D-09 motion · reducedMotion=${mode}`, async ({ browser }) => {
+  test(`G3D-09 motion · reducedMotion=${mode}`, async ({ newClient }) => {
     test.setTimeout(240_000);
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: mode });
+    const ctx = await newClient({ viewport: { width: 1440, height: 900 }, reducedMotion: mode });
     const page = await ctx.newPage();
     const board = await openRoom(page);
     const hud = board.getByRole("region", { name: "对局状态" });
@@ -91,7 +92,7 @@ for (const mode of ["no-preference", "reduce"] as const) {
       expect(clickedDuringTween.busyAtClick).toBe(true);
     }
 
-    const opp = await joinSeat1(browser, page.url(), mode);
+    const opp = await joinSeat1(newClient, page.url(), mode);
     await setupTurn(opp.board);
     await setupTurn(opp.board);
     await expect(hud).toContainText("轮到你行动", { timeout: 20_000 });
@@ -117,7 +118,5 @@ for (const mode of ["no-preference", "reduce"] as const) {
       for (const entry of byKind("camera")) expect(entry.durationMs).toBe(600);
     }
     console.log(`[G3D-09 ${mode}] motion log`, JSON.stringify(log.map((e) => `${e.kind}:${e.durationMs}`)));
-    await opp.ctx.close();
-    await ctx.close();
   });
 }
