@@ -5,22 +5,13 @@ import type {
   PlayableBuild,
   PlaytestRun,
   RuleSystem,
-  SessionFeedback,
   SharedSession,
-  ValidationFinding,
 } from "./project-contract";
 import { buildMeetsShareGate } from "../runtime/share-gate";
 
 export function href(path: string) {
   return mountHref(path, window.location.pathname);
 }
-
-export type ValidationEvidenceType =
-  | "automated-playtest"
-  | "participant-feedback"
-  | "human-session";
-
-export type SeatedParticipantDraft = { seat: number; name: string };
 
 type StoredSeatClaim = { seat: number; seatToken: string };
 
@@ -47,13 +38,6 @@ export function readStoredSeatClaim(sessionId: string): StoredSeatClaim | undefi
 
 export function writeStoredSeatClaim(sessionId: string, claim: StoredSeatClaim) {
   window.sessionStorage.setItem(seatClaimStorageKey(sessionId), JSON.stringify(claim));
-}
-
-export function seatedParticipantsFromSession(session?: SharedSession): SeatedParticipantDraft[] {
-  return (session?.seats ?? []).map((entry) => ({
-    seat: entry.seat,
-    name: entry.displayName ?? "",
-  }));
 }
 
 export const CREATOR_JOB_LABELS: Record<CreatorJob["kind"], string> = {
@@ -162,31 +146,6 @@ export function signedDelta(value: number) {
   return value === 0 ? "无变化" : `${value > 0 ? "+" : ""}${value}`;
 }
 
-export function validationStudioHref(
-  projectId: string,
-  context: {
-    buildId?: string;
-    evidenceType?: ValidationEvidenceType;
-    evidenceId?: string;
-    hypothesisId?: string;
-  } = {},
-) {
-  const params = new URLSearchParams();
-  if (context.buildId) params.set("build", context.buildId);
-  if (context.evidenceType) params.set("evidenceType", context.evidenceType);
-  if (context.evidenceId) params.set("evidence", context.evidenceId);
-  if (context.hypothesisId) params.set("hypothesis", context.hypothesisId);
-  const query = params.toString();
-  return `/studio/${encodeURIComponent(projectId)}${query ? `?${query}` : ""}`;
-}
-
-export function findingContinuationPrompt(
-  projectId: string,
-  finding: Pick<ValidationFinding, "id" | "nextChange">,
-) {
-  return `继续 GoDesk 项目 ${projectId}：应用 Validation Finding ${finding.id} 的下一版改动“${finding.nextChange}”，在同一项目编译新 Build，并用相同 seed 自动试玩比较。`;
-}
-
 export function participantFeedbackInbox(sessions: SharedSession[]) {
   return sessions
     .flatMap((session) => session.feedback.map((feedback) => ({
@@ -196,28 +155,6 @@ export function participantFeedbackInbox(sessions: SharedSession[]) {
     .sort((left, right) =>
       right.feedback.updatedAt.localeCompare(left.feedback.updatedAt)
     );
-}
-
-export function participantFeedbackFindingNotes(
-  feedback: SessionFeedback,
-  actionLabel = feedback.moment.actionId,
-) {
-  return `座位 ${feedback.seat} · 行动 #${feedback.moment.actionSequence} ${actionLabel} · ${feedback.rating}/5\n${feedback.comment}`;
-}
-
-export function readValidationRouteContext() {
-  const params = new URLSearchParams(window.location.search);
-  const evidenceType = params.get("evidenceType");
-  const routeEvidenceType: ValidationEvidenceType =
-    evidenceType === "human-session" || evidenceType === "participant-feedback"
-      ? evidenceType
-      : "automated-playtest";
-  return {
-    buildId: params.get("build") ?? "",
-    evidenceType: routeEvidenceType,
-    evidenceId: params.get("evidence") ?? "",
-    hypothesisId: params.get("hypothesis") ?? "",
-  };
 }
 
 export function draftExpectedVersion(
@@ -297,7 +234,7 @@ export function parseRuleSystemStructure(value: string): RuleSystemStructureDraf
     !Array.isArray(parsed.outcomes) ||
     !parsed.presentation
   ) {
-    throw new Error("Rule System 结构 JSON 缺少必填字段。");
+    throw new Error("规则结构 JSON 缺少必填字段。");
   }
   return parsed as RuleSystemStructureDraft;
 }
