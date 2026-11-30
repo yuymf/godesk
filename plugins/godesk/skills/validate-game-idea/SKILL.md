@@ -1,13 +1,14 @@
 ---
 name: validate-game-idea
-description: Optional follow-up after a game is already playable. Record one design claim against play evidence. Use only when the creator names a specific claim to test; do not use this as the default create or share path.
+description: Optional follow-up after a game is already playable. Record one design claim against play evidence. Use only when the creator names a specific claim to test; do not use this as the default create or share path. If no invitation URL exists yet, use $create-shareable-prototype first.
 ---
 
 # Validate a Game Idea
 
 Optional iteration tool. The product destination remains a playable,
-shareable game (ADR 0011). Use this Skill only when the creator asks to
-test one claim; do not treat a Finding as the success bar.
+shareable game (ADR 0011). If this project has no playable Shared Session
+yet, follow `$create-shareable-prototype` first. Use this Skill only when
+the creator asks to test one claim; do not treat a Finding as the success bar.
 
 Turn one uncertain design claim into a traceable iteration note.
 
@@ -26,10 +27,11 @@ Turn one uncertain design claim into a traceable iteration note.
      persisted rating/comment and Feedback Moment. Record the exact snapshot as
      `participant-feedback`. This is a participant observation, not proof that
      a real person played.
-   - For human evidence, create a Shared Session, give friends its exact URL,
-     and use a session with at least two claimed seats and one accepted action.
+   - For human evidence, use an existing playable Shared Session from
+     `$create-shareable-prototype`. Give friends that exact URL, and use a
+     session with at least two claimed seats and one accepted action.
      Set `creatorAttested: true` only after the Creator confirms the named
-     participants were real people.
+     participants were real people. Do not invent a second share path here.
 4. Inspect the Replay before interpreting the result. Separate observed actions
    from creator inference. If the Shared Session has participant feedback,
    read the persisted rating/comment and quote it as an observation input.

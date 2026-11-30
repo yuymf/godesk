@@ -1,6 +1,6 @@
 ---
 name: create-shareable-prototype
-description: Turn a game idea or source into a playable GoDesk Shared Session and return its invitation URL. Use when a creator asks to make, prototype, generate, share, or quickly test a rule-orchestrated game with friends.
+description: Default create and share path. Turn a game idea or source into a playable GoDesk Shared Session and return its invitation URL. Use when a creator asks to make, prototype, generate, share, or quickly test a rule-orchestrated game with friends. Do not start with $validate-game-idea or $iterate-from-finding.
 ---
 
 # Create a Shareable Prototype
