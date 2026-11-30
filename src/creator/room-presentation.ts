@@ -459,11 +459,11 @@ export function roomSurfaceCopy(kind: PlaySurfaceKind, locale: RoomLocale) {
   }>> = {
     table: {
       zh: { label: "桌面游戏", title: "共享桌面", visual: "这一局的桌面" },
-      en: { label: "Table game", title: "Shared table", visual: "Rule System table surface" },
+      en: { label: "Table game", title: "Shared table", visual: "This session's table" },
     },
     cards: {
       zh: { label: "卡牌游戏", title: "共享牌面", visual: "这一局的牌面" },
-      en: { label: "Card game", title: "Shared cards", visual: "Rule System card surface" },
+      en: { label: "Card game", title: "Shared cards", visual: "This session's cards" },
     },
     conversation: {
       zh: { label: "对话接力", title: "发言记录", visual: "这一局的接力记录" },
@@ -471,15 +471,15 @@ export function roomSurfaceCopy(kind: PlaySurfaceKind, locale: RoomLocale) {
     },
     screen: {
       zh: { label: "屏幕游戏", title: "共享状态", visual: "这一局的屏幕" },
-      en: { label: "Screen game", title: "Shared state", visual: "Rule System screen surface" },
+      en: { label: "Screen game", title: "Shared state", visual: "This session's screen" },
     },
     scene: {
       zh: { label: "场景游戏", title: "共享场景", visual: "这一局的场景" },
-      en: { label: "Scene game", title: "Shared scene", visual: "Rule System scene surface" },
+      en: { label: "Scene game", title: "Shared scene", visual: "This session's scene" },
     },
     hybrid: {
       zh: { label: "混合游戏", title: "共享游戏空间", visual: "这一局的混合桌" },
-      en: { label: "Hybrid game", title: "Shared game space", visual: "Rule System hybrid surface" },
+      en: { label: "Hybrid game", title: "Shared game space", visual: "This session's hybrid table" },
     },
   };
   return surfaces[kind][locale];
@@ -492,7 +492,7 @@ export function readRoomLocale(): RoomLocale {
 
 export function displayActionDescription(label: string, locale: RoomLocale) {
   if (locale === "en") return label;
-  return /[A-Za-z]{3}/.test(label) ? "按 Rule System 执行此行动。" : label;
+  return /[A-Za-z]{3}/.test(label) ? "按当前规则执行此行动。" : label;
 }
 
 export function displayUnsupported(item: string, locale: RoomLocale) {

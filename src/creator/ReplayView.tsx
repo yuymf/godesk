@@ -12,7 +12,7 @@ import { NetworkRouteBoard } from "./NetworkRouteBoard";
 import type { NetworkRouteBoardState } from "./NetworkRouteBoard";
 import { AuctionBiddingBoard } from "./AuctionBiddingBoard";
 import { WorkerPlacementBoard } from "./WorkerPlacementBoard";
-import { readShareToken, validationStudioHref } from "./studio-utils";
+import { href, readShareToken } from "./studio-utils";
 import {
   replayOmitsPrimaryScoreGrid,
   replayPrimarySurface,
@@ -85,7 +85,7 @@ export function ReplayView({ replayId }: { replayId: string }) {
           </div>
         </div>
         <div className="room-header-actions">
-          <a href={validationStudioHref(replay.projectId, { buildId: replay.buildId })}>
+          <a href={href(`/studio/${replay.projectId}`)}>
             回工作室
           </a>
         </div>

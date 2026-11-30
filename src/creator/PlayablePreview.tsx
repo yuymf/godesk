@@ -272,7 +272,7 @@ export function PlayablePreview({ buildId }: { buildId: string }) {
                   </article>
                 ))
               ) : (
-                <p className="preview-empty">这个 Rule System 还没有可展示的游戏区域。</p>
+                <p className="preview-empty">这个版本还没有可展示的游戏区域。</p>
               )}
               {scoreTrackSurface && (
               <div
@@ -334,7 +334,7 @@ export function PlayablePreview({ buildId }: { buildId: string }) {
                   </article>
                 ))
               ) : (
-                <p className="preview-empty">这个 Rule System 还没有可用行动。</p>
+                <p className="preview-empty">这个版本还没有可用行动。</p>
               )}
             </div>
           </section>

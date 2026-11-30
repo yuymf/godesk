@@ -33,7 +33,6 @@ import type {
   PlaytestLink,
   PlaytestRun,
   RuleSystem,
-  SessionFeedback,
   SharedSession,
   SourceLibraryEntry,
   ValidationFinding,
@@ -48,23 +47,16 @@ import {
   CREATOR_JOB_LABELS,
   CREATOR_JOB_STATUS_LABELS,
   draftExpectedVersion,
-  findingContinuationPrompt,
   href,
   latestBuildPlaytestComparison,
   latestStudioPlayTarget,
   parseRuleSystemStructure,
-  participantFeedbackFindingNotes,
   participantFeedbackInbox,
   projectActivityRequiresFullRefresh,
-  readValidationRouteContext,
-  seatedParticipantsFromSession,
   serializeRuleSystemStructure,
   shouldStartRuleSystemDraft,
   studioHobbyistFocus,
-  type SeatedParticipantDraft,
-  type ValidationEvidenceType,
   upsertCreatorJob,
-  validationStudioHref,
   visibleCreatorJob,
 } from "./studio-utils";
 
@@ -98,7 +90,6 @@ function CapabilityList({ project }: { project: GameProject }) {
 }
 
 export function ProjectStudio({ projectId }: { projectId: string }) {
-  const validationRouteContext = readValidationRouteContext();
   const [project, setProject] = useState<GameProject>();
   const [ruleSystem, setRuleSystem] = useState<RuleSystem>();
   const [generationPlan, setGenerationPlan] = useState<GenerationPlan | null>(null);
@@ -112,51 +103,19 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
   const [jobs, setJobs] = useState<CreatorJob[]>([]);
   const [hypotheses, setHypotheses] = useState<DesignHypothesis[]>([]);
   const [findings, setFindings] = useState<ValidationFinding[]>([]);
-  const [hypothesisQuestion, setHypothesisQuestion] = useState("");
-  const [hypothesisSignal, setHypothesisSignal] = useState("");
   const [sessionHypothesisId, setSessionHypothesisId] = useState("");
-  const [findingHypothesisId, setFindingHypothesisId] = useState(
-    validationRouteContext.hypothesisId,
-  );
-  const [findingBuildId, setFindingBuildId] = useState(validationRouteContext.buildId);
-  const [findingEvidenceType, setFindingEvidenceType] = useState<ValidationEvidenceType>(
-    validationRouteContext.evidenceType,
-  );
-  const [findingEvidenceId, setFindingEvidenceId] = useState(validationRouteContext.evidenceId);
-  const [findingSeatedParticipants, setFindingSeatedParticipants] = useState<
-    SeatedParticipantDraft[]
-  >([]);
-  const [findingCreatorAttested, setFindingCreatorAttested] = useState(false);
-  const [findingVerdict, setFindingVerdict] = useState<
-    ValidationFinding["verdict"]
-  >("inconclusive");
-  const [findingNotes, setFindingNotes] = useState("");
-  const [findingNextChange, setFindingNextChange] = useState("");
-  const [copiedFindingId, setCopiedFindingId] = useState("");
   const [iterationPrompt, setIterationPrompt] = useState("");
   const [iterationFindingId, setIterationFindingId] = useState("");
   const [playtestLinkCopied, setPlaytestLinkCopied] = useState(false);
   const [humanNames, setHumanNames] = useState<Record<number, string>>({});
   const [humanAttested, setHumanAttested] = useState(false);
-  const [advancedValidationOpen, setAdvancedValidationOpen] = useState(
-    Boolean(validationRouteContext.buildId),
-  );
-  const [validationOpen, setValidationOpen] = useState(
-    Boolean(validationRouteContext.buildId),
-  );
   const [sourceDraft, setSourceDraft] = useState("");
   const [structureDraft, setStructureDraft] = useState("");
   const [ruleSystemDirty, setRuleSystemDirty] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [loadErrorStatus, setLoadErrorStatus] = useState<number>();
   const [formError, setFormError] = useState("");
-  const [notice, setNotice] = useState(
-    validationRouteContext.buildId
-      ? validationRouteContext.hypothesisId
-        ? "已带入这次试玩的 Build、验证问题与反馈。"
-        : "已带入这次试玩的 Build；选择一个设计假设后即可记录验证结论。"
-      : "",
-  );
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const ruleSystemDirtyRef = useRef(false);
   const participantsDirtyRef = useRef(false);
@@ -224,9 +183,6 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
     jobsRef.current = nextJobs;
     setHypotheses(nextValidation.hypotheses);
     setFindings(nextValidation.findings);
-    setFindingHypothesisId((current) =>
-      current || nextValidation.hypotheses.at(-1)?.id || ""
-    );
     } finally {
       refreshInFlightRef.current = false;
     }
@@ -514,7 +470,7 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
       setRuleSystems(result.ruleSystems);
       setChangesets((current) => [...current, result.changeset]);
       setNotice(
-        `已从 Build ${build.id} 恢复出新的可编辑 Rule System；原 Build 与证据未改动。`,
+        `已从这一版恢复出新的可编辑规则；原版本与证据未改动。`,
       );
     } catch (reason) {
       if (reason instanceof ProjectApiError && reason.status === 409) {
@@ -745,149 +701,6 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
     }
   }
 
-  async function addDesignHypothesis(event: React.FormEvent) {
-    event.preventDefault();
-    if (!project) return;
-    setBusy(true);
-    setFormError("");
-    try {
-      const result = await applyProjectChanges(project.id, {
-        expectedVersion: project.version,
-        idempotencyKey: crypto.randomUUID(),
-        operations: [{
-          op: "add_design_hypothesis",
-          hypothesis: {
-            question: hypothesisQuestion,
-            successSignal: hypothesisSignal,
-          },
-        }],
-      });
-      setProject(result.project);
-      setHypotheses(result.hypotheses);
-      setFindings(result.findings);
-      setChangesets((current) => [...current, result.changeset]);
-      setFindingHypothesisId(result.hypotheses.at(-1)?.id ?? "");
-      setHypothesisQuestion("");
-      setHypothesisSignal("");
-      setNotice("问题已记下。打开高级后，可以选一局反馈并写下结论。");
-    } catch (reason) {
-      setFormError(reason instanceof Error ? reason.message : "设计假设保存失败。");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function recordValidationFinding(event: React.FormEvent) {
-    event.preventDefault();
-    if (!project) return;
-    if (findingEvidenceType === "human-session" && !findingCreatorAttested) {
-      setFormError("请先确认真人证据声明。");
-      return;
-    }
-    const feedbackSession = findingEvidenceType === "participant-feedback"
-      ? sessions.find((session) => session.id === findingEvidenceId)
-      : undefined;
-    if (findingEvidenceType === "participant-feedback" && !feedbackSession?.feedback.length) {
-      setFormError("所选 Shared Session 还没有可引用的参与者反馈。");
-      return;
-    }
-    setBusy(true);
-    setFormError("");
-    try {
-      const seatedParticipants = findingSeatedParticipants.map((entry) => ({
-        seat: entry.seat,
-        name: entry.name.trim(),
-      }));
-      const result = await applyProjectChanges(project.id, {
-        expectedVersion: project.version,
-        idempotencyKey: crypto.randomUUID(),
-        operations: [{
-          op: "record_validation_finding",
-          finding: {
-            hypothesisId: findingHypothesisId,
-            buildId: findingBuildId,
-            evidence: findingEvidenceType === "automated-playtest"
-              ? { type: "automated-playtest", playtestId: findingEvidenceId }
-              : findingEvidenceType === "participant-feedback"
-                ? {
-                    type: "participant-feedback",
-                    sessionId: findingEvidenceId,
-                    feedback: feedbackSession?.feedback.map((entry) => ({
-                      id: entry.id,
-                      seat: entry.seat,
-                      rating: entry.rating,
-                      comment: entry.comment,
-                      moment: entry.moment,
-                    })) ?? [],
-                  }
-                : {
-                  type: "human-session",
-                  sessionId: findingEvidenceId,
-                  seatedParticipants,
-                  creatorAttested: true,
-                },
-            verdict: findingVerdict,
-            notes: findingNotes,
-            nextChange: findingNextChange,
-          },
-        }],
-      });
-      setProject(result.project);
-      setHypotheses(result.hypotheses);
-      setFindings(result.findings);
-      setChangesets((current) => [...current, result.changeset]);
-      setFindingEvidenceId("");
-      setFindingSeatedParticipants([]);
-      setFindingCreatorAttested(false);
-      setFindingNotes("");
-      setFindingNextChange("");
-      setNotice("验证结论已保存，并保留了证据类型与来源。");
-    } catch (reason) {
-      setFormError(reason instanceof Error ? reason.message : "验证结论保存失败。");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function copyFindingContinuation(finding: ValidationFinding) {
-    setFormError("");
-    try {
-      await navigator.clipboard.writeText(
-        findingContinuationPrompt(projectId, finding),
-      );
-      setCopiedFindingId(finding.id);
-      window.setTimeout(() => setCopiedFindingId(""), 1_500);
-    } catch {
-      setFormError("复制失败，请手动选择 Finding ID 与下一版改动。");
-    }
-  }
-
-  function prepareParticipantFeedbackFinding(
-    session: SharedSession,
-    feedback: SessionFeedback,
-  ) {
-    const build = builds.find((candidate) => candidate.id === session.buildId);
-    const actionLabel = build?.ruleSystem.actions.find(
-      (action) => action.id === feedback.moment.actionId,
-    )?.label;
-    setFindingHypothesisId(session.experiment?.hypothesisId ?? "");
-    setFindingBuildId(session.buildId);
-    setFindingEvidenceType("participant-feedback");
-    setFindingEvidenceId(session.id);
-    setFindingSeatedParticipants([]);
-    setFindingCreatorAttested(false);
-    setFindingVerdict("inconclusive");
-    setFindingNotes(participantFeedbackFindingNotes(feedback, actionLabel));
-    setFindingNextChange("");
-    setAdvancedValidationOpen(true);
-    setNotice(
-      session.experiment
-        ? `已带入这局的 ${session.feedback.length} 条反馈。在高级里写下你的结论就行。`
-        : "已带入这局反馈。先在高级里选一个问题，再写下结论。",
-    );
-    window.location.hash = "validation-finding";
-  }
-
   useEffect(() => {
     let cancelled = false;
     let timeout: number | undefined;
@@ -913,23 +726,6 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
       if (timeout !== undefined) window.clearTimeout(timeout);
     };
   }, [projectId]);
-
-  const findingSessionSeatKey = (() => {
-    if (findingEvidenceType !== "human-session" || !findingEvidenceId) return "";
-    const session = sessions.find((candidate) => candidate.id === findingEvidenceId);
-    return session
-      ? `${session.id}:${session.seats.map((entry) => entry.seat).join(",")}`
-      : "";
-  })();
-
-  useEffect(() => {
-    if (findingEvidenceType !== "human-session" || !findingEvidenceId) {
-      setFindingSeatedParticipants([]);
-      return;
-    }
-    const session = sessions.find((candidate) => candidate.id === findingEvidenceId);
-    setFindingSeatedParticipants(seatedParticipantsFromSession(session));
-  }, [findingEvidenceType, findingEvidenceId, findingSessionSeatKey]);
 
   useEffect(() => {
     ruleSystemDirtyRef.current = ruleSystemDirty;
@@ -1084,9 +880,6 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
     studioPlayTarget.build && buildCanOpenSharedSession(studioPlayTarget.build),
   );
   const hobbyistFocus = studioHobbyistFocus(generationPlan?.status, canPlayLatest);
-  const showValidationOpen =
-    validationOpen ||
-    unreviewedFeedbackCount > 0;
   const friendSession = playtestLink
     ? sessions.find((session) => session.id === playtestLink.sessionId)
     : undefined;
@@ -1113,7 +906,6 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
           {generationPlan && <a href="#plan">{generationPlan.status === "pending" ? "确认玩法" : "玩法摘要"}</a>}
           {generationPlan?.status !== "pending" && <a href="#iteration">改下一版</a>}
           <a href="#asset-search">资产搜索</a>
-          <a href="#validation">朋友反馈{unreviewedFeedbackCount ? ` · ${unreviewedFeedbackCount}` : ""}</a>
         </nav>
         <a className="back-projects" href={href("/games")}>← 返回所有游戏</a>
       </aside>
@@ -1382,46 +1174,8 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
           />}
 
           <StudioValidationPanel
-            addDesignHypothesis={addDesignHypothesis}
-            advancedValidationOpen={advancedValidationOpen}
             builds={builds}
-            busy={busy}
-            copiedFindingId={copiedFindingId}
-            copyFindingContinuation={copyFindingContinuation}
-            feedbackFindings={feedbackFindings}
             feedbackInbox={feedbackInbox}
-            findingBuildId={findingBuildId}
-            findingCreatorAttested={findingCreatorAttested}
-            findingEvidenceId={findingEvidenceId}
-            findingEvidenceType={findingEvidenceType}
-            findingHypothesisId={findingHypothesisId}
-            findingNextChange={findingNextChange}
-            findingNotes={findingNotes}
-            findingSeatedParticipants={findingSeatedParticipants}
-            findingVerdict={findingVerdict}
-            findings={findings}
-            hypotheses={hypotheses}
-            hypothesisQuestion={hypothesisQuestion}
-            hypothesisSignal={hypothesisSignal}
-            playtests={playtests}
-            prepareParticipantFeedbackFinding={prepareParticipantFeedbackFinding}
-            recordValidationFinding={recordValidationFinding}
-            ruleSystem={ruleSystem}
-            sessions={sessions}
-            setAdvancedValidationOpen={setAdvancedValidationOpen}
-            setFindingBuildId={setFindingBuildId}
-            setFindingCreatorAttested={setFindingCreatorAttested}
-            setFindingEvidenceId={setFindingEvidenceId}
-            setFindingEvidenceType={setFindingEvidenceType}
-            setFindingHypothesisId={setFindingHypothesisId}
-            setFindingNextChange={setFindingNextChange}
-            setFindingNotes={setFindingNotes}
-            setFindingSeatedParticipants={setFindingSeatedParticipants}
-            setFindingVerdict={setFindingVerdict}
-            setHypothesisQuestion={setHypothesisQuestion}
-            setHypothesisSignal={setHypothesisSignal}
-            setValidationOpen={setValidationOpen}
-            showValidationOpen={showValidationOpen}
             unreviewedFeedbackCount={unreviewedFeedbackCount}
           />
           </div>
@@ -1592,15 +1346,6 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
                       <a href={playtest.replayUrl}>
                         seed {playtest.seed} · {playtest.metrics.turns} turns
                       </a>
-                      <a
-                        href={validationStudioHref(project.id, {
-                          buildId: playtest.buildId,
-                          evidenceType: "automated-playtest",
-                          evidenceId: playtest.id,
-                        })}
-                      >
-                        带入验证
-                      </a>
                       <small>自动模拟 · 非真人验收</small>
                     </li>
                   ))}
@@ -1610,24 +1355,13 @@ export function ProjectStudio({ projectId }: { projectId: string }) {
               )}
               </section>
               <section className="evidence-summary">
-                <strong>Shared Sessions</strong>
+                <strong>共享对局</strong>
               {sessions.length ? (
                 <ul>
                   {sessions.map((room) => (
                     <li key={room.id}>
                       <a href={room.sessionUrl}>
                         {room.id} · turn {room.state.turn}
-                      </a>
-                      <a
-                        href={validationStudioHref(project.id, {
-                          buildId: room.buildId,
-                          evidenceType: room.feedback.length
-                            ? "participant-feedback"
-                            : "human-session",
-                          evidenceId: room.id,
-                        })}
-                      >
-                        带入验证
                       </a>
                       <small>
                         {room.feedback.length

@@ -92,7 +92,6 @@ import {
   readShareToken,
   readStoredSeatClaim,
   href,
-  validationStudioHref,
   writeStoredSeatClaim,
 } from "./studio-utils";
 
@@ -551,16 +550,7 @@ export function RoomView({ sessionId }: { sessionId: string }) {
           {!shareChromeCompact ? (
             <a href={href("/settings")}>{locale === "zh" ? "设置" : "Settings"}</a>
           ) : null}
-          <a
-            href={validationStudioHref(room.projectId, {
-              buildId: room.buildId,
-              evidenceType: room.feedback.length
-                ? "participant-feedback"
-                : "human-session",
-              evidenceId: room.id,
-              hypothesisId: room.experiment?.hypothesisId,
-            })}
-          >
+          <a href={href(`/studio/${room.projectId}`)}>
             {copy.studio}
           </a>
           <a href={room.replayUrl}>{copy.replay}</a>
