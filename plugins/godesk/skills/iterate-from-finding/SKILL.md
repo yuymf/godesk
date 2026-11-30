@@ -1,9 +1,13 @@
 ---
 name: iterate-from-finding
-description: Continue an existing GoDesk Rule System from a persisted Validation Finding or actionable nextChange. Use when a creator asks to apply playtest feedback, balance a rule after a replay, revise the same project, or compare a new Build against the evidence that motivated it.
+description: Optional follow-up after a playable prototype exists. Apply one persisted Validation Finding's nextChange to the same project. Use only when the creator asks to act on a recorded Finding; do not use this as the default create, share, or first-revision path.
 ---
 
 # Iterate from a Finding
+
+Optional iteration tool. If this project has no playable Shared Session yet,
+follow `$create-shareable-prototype` first. Do not treat a Finding as the
+success bar.
 
 Turn one evidence-backed follow-up into one focused, testable revision of the
 same GoDesk Game Project.
@@ -65,10 +69,10 @@ same GoDesk Game Project.
    metrics, and Replay links. Then report the same project ID, old/new Build
    IDs, evidence type, comparison, warnings, and exact Web
    Studio/Build/Replay URLs.
-9. When the creator wants friends to test the revision, create a fresh Shared
-   Session from the new Build, apply `publish_shared_session` with the latest
-   project version, and read `playtest-link`. Verify the stable URL now resolves
-   to the new Room while the motivating Room and Replay remain readable.
+9. When the creator wants friends to test the revision, follow
+   `$create-shareable-prototype` from the new Build. That Skill owns the
+   Shared Session, `publish_shared_session`, and Playtest Link. Keep the
+   motivating Room and Replay readable.
 
 ## Completion criteria
 
@@ -87,8 +91,9 @@ same GoDesk Game Project.
 
 ## Share gate reminder
 
-After compiling, inspect `presentationFloor` and `playabilityFloor`. Share is
-playability + genre fidelity (ADR 0012). A kit-ok Build that fails with
-"桌子好看但还不是那款游戏" needs genre objects (transcript / hand areas /
-named regions / seat roles), not another theme kit.
+After compiling, inspect `presentationFloor` and `playabilityFloor` as
+`$create-shareable-prototype` requires. Share is playability + genre fidelity
+(ADR 0012). A kit-ok Build that fails with "桌子好看但还不是那款游戏" needs
+genre objects (transcript / hand areas / named regions / seat roles), not
+another theme kit.
 
