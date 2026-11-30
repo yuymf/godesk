@@ -65,6 +65,18 @@ describe("home rulebook extraction", () => {
       harvestRulebookPageImages(new File(["plain idea"], "notes.txt", { type: "text/plain" })),
     ).resolves.toEqual([]);
   });
+
+  it("rejects invalid PDF headers from both home wrappers", async () => {
+    const bogus = new File([new Uint8Array([0x00, 0x01, 0x02, 0x03, 0x04])], "rules.pdf", {
+      type: "application/pdf",
+    });
+    await expect(extractRulebookText(bogus)).rejects.toThrow(
+      "rules.pdf 不是可读取的 PDF：文件头无效。",
+    );
+    await expect(harvestRulebookPageImages(bogus)).rejects.toThrow(
+      "rules.pdf 不是可读取的 PDF：文件头无效。",
+    );
+  });
 });
 
 describe("home visual assets", () => {
