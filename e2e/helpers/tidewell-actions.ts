@@ -78,16 +78,23 @@ export async function claimTidewellSeat(page: Page, seat: string | number): Prom
   }
   await expect(select).toBeVisible({ timeout: 10_000 });
   await select.selectOption(String(seat));
-  // Product closes on change; helper retries because claim re-renders can leave
-  // (or remount) an open menu that covers the primary CTA.
+  // Product closes the menu synchronously in onChange; a remount can still leave
+  // it open. Close and count in ONE page round-trip: the room runs a busy WebGL
+  // main thread, so a multi-round-trip poll can exceed its budget even when the
+  // menu is already closed (observed 6.4s for one iteration under load).
   await expect
     .poll(
-      async () => {
-        await closeTidewellMenu(page);
-        await hardCloseTidewellMenus(page);
-        return page.locator("details.tidewell-menu[open]").count();
-      },
-      { timeout: 5_000, intervals: [50, 100, 200, 400] },
+      () =>
+        page.evaluate(() => {
+          for (const el of document.querySelectorAll("details.tidewell-menu")) {
+            if (el instanceof HTMLDetailsElement) {
+              el.open = false;
+              el.removeAttribute("open");
+            }
+          }
+          return document.querySelectorAll("details.tidewell-menu[open]").length;
+        }),
+      { timeout: 15_000, intervals: [50, 100, 200, 400] },
     )
     .toBe(0);
 }
