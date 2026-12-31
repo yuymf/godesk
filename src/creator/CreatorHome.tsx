@@ -68,15 +68,17 @@ export function CreatorHome() {
     writeComposerDraft({
       name,
       description,
-      resume: readComposerDraft()?.resume ?? null,
-      exampleId: readComposerDraft()?.exampleId,
+      resume: resumeAfterLogin.current,
+      exampleId: resumeExampleId.current,
     });
   }, [name, description]);
 
   useEffect(() => {
     const resume = resumeAfterLogin.current;
-    resumeAfterLogin.current = null;
+    const exampleId = resumeExampleId.current;
     if (!shouldOfferWebLogin() || !resume) return;
+    resumeAfterLogin.current = null;
+    resumeExampleId.current = undefined;
     writeComposerDraft({
       name: restoredDraft?.name ?? "我的游戏",
       description,
@@ -86,8 +88,8 @@ export function CreatorHome() {
       void submit({ preventDefault() {} } as React.FormEvent);
       return;
     }
-    if (resume === "example" && resumeExampleId.current) {
-      void copyExample(resumeExampleId.current);
+    if (resume === "example" && exampleId) {
+      void copyExample(exampleId);
     }
   }, []);
 

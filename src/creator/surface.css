@@ -1193,161 +1193,10 @@ summary:focus-visible {
   justify-self: start;
 }
 
-.validation-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 20px;
-}
-
-.validation-columns form {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  padding: 16px;
-  background: #101216;
-  border: 1px solid #282c34;
-  border-radius: 10px;
-}
-
-.validation-columns form > strong {
-  color: #e5e8ec;
-  font-size: 13px;
-}
-
-.validation-columns label,
 .project-disclosure footer,
 .punt-lane {
   display: grid;
   gap: 6px;
-}
-
-.validation-columns label > span {
-  color: #a8adb6;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.validation-columns input,
-.validation-columns select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 40px;
-  padding: 9px 10px;
-  color: #eef0f3;
-  background: #0b0d10;
-  border: 1px solid #30343d;
-  border-radius: 7px;
-  font: inherit;
-  line-height: 1.45;
-}
-
-.validation-columns textarea {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 40px;
-  padding: 9px 10px;
-  color: #eef0f3;
-  background: #0b0d10;
-  border: 1px solid #30343d;
-  border-radius: 7px;
-  font: inherit;
-  line-height: 1.45;
-  resize: vertical;
-}
-
-.validation-columns input:focus,
-.validation-columns select:focus,
-.validation-columns textarea:focus {
-  border-color: #68c78f;
-  box-shadow: 0 0 0 3px rgb(104 199 143 / 12%);
-  outline: 0;
-}
-
-.validation-columns label small {
-  color: #747a84;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.validation-columns button {
-  padding: 0 13px;
-  color: #0c1711;
-  background: #8ef0b7;
-  border: 1px solid #8ef0b7;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.validation-findings {
-  display: grid;
-  gap: 9px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.validation-findings li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 10px;
-  padding: 12px;
-  background: #11151a;
-  border: 1px solid #282d35;
-  border-radius: 8px;
-}
-
-.validation-findings li > span {
-  align-self: start;
-  padding: 3px 6px;
-  color: #a8efc5;
-  background: #17261e;
-  border-radius: 999px;
-  font-size: 9px;
-}
-
-.validation-findings strong {
-  color: #dfe3e8;
-  font-size: 12px;
-}
-
-.validation-findings p,
-.validation-findings small {
-  grid-column: 2;
-  margin: 0;
-  color: #858b95;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.validation-findings .finding-next-change {
-  color: #b4e9c6;
-}
-
-.finding-handoff {
-  grid-column: 2;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.finding-handoff code {
-  color: #7f8791;
-  font-size: 9px;
-  overflow-wrap: anywhere;
-}
-
-.finding-handoff button {
-  min-height: 30px;
-  padding: 0 10px;
-  color: #0c1711;
-  background: #8ef0b7;
-  border: 1px solid #8ef0b7;
-  border-radius: 7px;
-  font-size: 10px;
-  font-weight: 700;
 }
 
 .creator-studio .ruleSystem-actions button:hover:not(:disabled),
@@ -3636,20 +3485,13 @@ summary:focus-visible {
 }
 
 .validation-workflow > .workflow-hint,
-.validation-workflow > .feedback-inbox,
-.validation-workflow > .advanced-validation,
-.validation-workflow > .validation-columns,
-.validation-workflow > .validation-findings {
+.validation-workflow > .feedback-inbox {
   margin-left: 24px;
   margin-right: 24px;
 }
 
-.advanced-validation {
-  padding-bottom: 16px;
-}
-
-.advanced-validation > summary {
-  color: var(--muted);
+.validation-workflow > .feedback-inbox {
+  margin-bottom: 24px;
 }
 
 .invitation-link-row button:hover {
@@ -4008,7 +3850,6 @@ summary:focus-visible {
 .build-comparison-versions,
 .build-comparison-lineage,
 .playtest-publish,
-.validation-columns,
 .feedback-inbox ul {
     grid-template-columns: 1fr;
   }

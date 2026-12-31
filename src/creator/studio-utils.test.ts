@@ -2,23 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   buildCanOpenSharedSession,
   draftExpectedVersion,
-  findingContinuationPrompt,
   generationSourceFields,
   hobbyistProjectName,
   latestBuildPlaytestComparison,
   latestStudioPlayTarget,
   latestActiveCreatorJob,
   parseRuleSystemStructure,
-  participantFeedbackFindingNotes,
   participantFeedbackInbox,
   projectActivityRequiresFullRefresh,
   shouldStartRuleSystemDraft,
   studioHobbyistFocus,
   upsertCreatorJob,
-  validationStudioHref,
   visibleCreatorJob,
 } from "./studio-utils";
-import { roomActionTitle, roomSurfaceCopy } from "./room-presentation";
+import { displayActionDescription, roomActionTitle, roomSurfaceCopy } from "./room-presentation";
 import type { CreatorJob, PlayableBuild, PlaytestRun, SharedSession } from "./project-contract";
 import { logicalPathname } from "../public-mount";
 import { DEFAULT_EXAMPLES } from "./default-examples";
@@ -29,7 +26,7 @@ import {
   sharedSessionSocketUrl,
 } from "./project-api";
 
-describe("Creator Studio optimistic draft baseline", () => {
+describe("studio-utils", () => {
   const queuedJob = {
     id: "job_demo",
     projectId: "project_demo",
@@ -254,20 +251,6 @@ describe("Creator Studio optimistic draft baseline", () => {
       .toEqual(["feedback_new", "feedback_old"]);
   });
 
-  it("prefills a Finding observation with the exact Feedback Moment", () => {
-    expect(participantFeedbackFindingNotes({
-      id: "feedback_demo",
-      seat: 2,
-      rating: 3,
-      comment: "目标清楚，但第二个选择没有张力。",
-      moment: { actionSequence: 4, actionId: "investigate" },
-      createdAt: "2026-08-11T00:00:00.000Z",
-      updatedAt: "2026-08-11T00:00:00.000Z",
-    }, "调查线索")).toBe(
-      "座位 2 · 行动 #4 调查线索 · 3/5\n目标清楚，但第二个选择没有张力。",
-    );
-  });
-
   it("starts the optimistic baseline when Source Library editing begins", () => {
     expect(shouldStartRuleSystemDraft("", "first source note")).toBe(true);
     expect(shouldStartRuleSystemDraft("first source note", "edited note")).toBe(false);
@@ -285,36 +268,6 @@ describe("Creator Studio optimistic draft baseline", () => {
       sourceName: "rules.txt",
       sourceKind: "brief",
     });
-  });
-
-  it("carries a playtest back to the same project validation form", () => {
-    expect(validationStudioHref("project_demo", {
-      buildId: "build_demo",
-      evidenceType: "automated-playtest",
-      evidenceId: "playtest_demo",
-    })).toBe(
-      "/studio/project_demo?build=build_demo&evidenceType=automated-playtest&evidence=playtest_demo",
-    );
-  });
-
-  it("carries participant feedback back to the same project validation form", () => {
-    expect(validationStudioHref("project_demo", {
-      buildId: "build_demo",
-      evidenceType: "participant-feedback",
-      evidenceId: "room_demo",
-      hypothesisId: "hypothesis_demo",
-    })).toBe(
-      "/studio/project_demo?build=build_demo&evidenceType=participant-feedback&evidence=room_demo&hypothesis=hypothesis_demo",
-    );
-  });
-
-  it("creates a same-project Codex continuation prompt from one Finding", () => {
-    expect(findingContinuationPrompt("project_demo", {
-      id: "finding_demo",
-      nextChange: "把回合上限从 8 调到 6",
-    })).toBe(
-      "继续 GoDesk 项目 project_demo：应用 Validation Finding finding_demo 的下一版改动“把回合上限从 8 调到 6”，在同一项目编译新 Build，并用相同 seed 自动试玩比较。",
-    );
   });
 
   it("keeps the room action labels switchable without mixing languages", () => {
@@ -346,9 +299,21 @@ describe("Creator Studio optimistic draft baseline", () => {
     expect(roomSurfaceCopy("scene", "zh").label).toBe("场景游戏");
   });
 
-  it("rejects incomplete Rule System structure drafts before saving", () => {
+  it("does not leak Rule System glossary into room copy", () => {
+    expect(JSON.stringify([
+      roomSurfaceCopy("table", "en"),
+      roomSurfaceCopy("cards", "en"),
+      roomSurfaceCopy("screen", "en"),
+      roomSurfaceCopy("scene", "en"),
+      roomSurfaceCopy("hybrid", "en"),
+      displayActionDescription("Score points", "zh"),
+    ])).not.toMatch(/Rule System/);
+    expect(displayActionDescription("Score points", "zh")).toBe("按当前规则执行此行动。");
+  });
+
+  it("rejects incomplete rule structure drafts before saving", () => {
     expect(() => parseRuleSystemStructure('{"rules":[]}')).toThrow(
-      "Rule System 结构 JSON 缺少必填字段。",
+      "规则结构 JSON 缺少必填字段。",
     );
   });
 
