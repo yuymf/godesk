@@ -1,4 +1,4 @@
 interface:
   display_name: "Create a GoDesk game"
   short_description: "Turn an idea into an editable rule game"
-  default_prompt: "Use $create-game-project to turn this idea into a playable rule game."
+  default_prompt: "Use $create-shareable-prototype via $create-game-project to turn this idea into a playable rule game."

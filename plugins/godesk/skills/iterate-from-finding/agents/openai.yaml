@@ -1,4 +1,4 @@
 interface:
-  display_name: "Iterate from a Finding"
-  short_description: "Apply playtest feedback to the same project"
-  default_prompt: "Use $iterate-from-finding to apply this GoDesk playtest feedback to the same project."
+  display_name: "Optional: iterate from a Finding"
+  short_description: "Apply one recorded Finding after a playable game exists"
+  default_prompt: "This game is already playable. Use $iterate-from-finding only if I asked to apply a recorded Finding. Otherwise use $create-shareable-prototype."

@@ -1,6 +1,6 @@
 ---
 name: create-game-project
-description: Turn a creator idea, optional rules text, or source document into an editable GoDesk rule game. Use when a creator asks to make, prototype, generate, or adapt a conversation, card, screen, scene, table, or hybrid game and expects a playable shared result.
+description: Alias for $create-shareable-prototype. Turn a creator idea, optional rules text, or source document into an editable GoDesk rule game. Use when a creator asks to make, prototype, generate, or adapt a conversation, card, screen, scene, table, or hybrid game and expects a playable shared result.
 ---
 
 # Create Game Project

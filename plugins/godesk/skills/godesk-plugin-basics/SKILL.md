@@ -1,16 +1,21 @@
 ---
 name: godesk-plugin-basics
-description: Operate GoDesk from Codex to turn an idea into a playable, shareable game. Use when creating, compiling, opening a joinable session, publishing a friend URL, or inspecting a Replay. Validation Findings are optional follow-up tools, not the destination.
+description: Operating contract for GoDesk in Codex — versioning, Kernel choice, authority, and mutation rules. Use on every turn that mutates a project. Create and share with $create-shareable-prototype. Validation Findings are optional follow-up tools, not the destination.
 ---
 
 # GoDesk Plugin Basics
 
 Use Codex as the control plane and GoDesk as the authoritative project service,
-deterministic runtime, and visible Web Studio. The product output is a
-playable, shareable Shared Session. Validation Findings are optional
-iteration tools, not the destination.
+deterministic runtime, and visible Web Studio. Create, compile, open a joinable
+session, and publish a friend URL with `$create-shareable-prototype`. Validation
+Findings are optional iteration tools, not the destination.
 
 ## Required workflow
+
+Follow `$create-shareable-prototype` for the create and share path. Do not
+restate or shorten it here.
+
+On every Codex turn, apply these operating rules:
 
 1. Call `list_projects` or `create_project`. Never invent a project ID.
 2. Open the exact URL from `get_studio_url` early so the creator can see and
@@ -21,19 +26,15 @@ iteration tools, not the destination.
    instead of assuming the first page is complete.
    Use `generation-plan`, `rules`, `constraints`, `entities`, `surface`, `outcomes`, `validation`, or `entity` views for
    focused inspection instead of loading the whole Rule System.
-4. After `generate-rule-system`, read `generation-plan`. A pending plan is the
-   creator's review gate; use `approve_generation_plan` with the current
-   project version only after its summary, actions, assumptions, and
-   unsupported behavior are acceptable.
-5. Apply focused operations with `apply_project_patch`. Never rewrite a whole
+4. Apply focused operations with `apply_project_patch`. Never rewrite a whole
    project to change one field.
-6. Re-read the affected project view after a mutation. Tool success alone does
+5. Re-read the affected project view after a mutation. Tool success alone does
    not prove the Web Studio result.
    Treat `visual-reference` images as generation guidance only and
    `project-asset` images as bindable Rule System material. A generated Project
    Asset must retain its creator brief and every influencing Visual Reference
    in `basedOnSourceIds`.
-7. Submit compilation, bot playtest, and export work with `submit_job`.
+6. Submit compilation, bot playtest, and export work with `submit_job`.
    Open a Build preview at the compile or `read_build` `playableUrl`; do not
    enqueue a preview job.
    The Web Studio also exposes a bounded `iterate-rule-system` job for one
@@ -44,14 +45,8 @@ iteration tools, not the destination.
    Keep the returned job ID and use `track_job` until it is terminal.
    If transport or execution fails, call `retry_job` so GoDesk reuses the
    persisted input, job ID, and underlying idempotency keys.
-8. Treat each returned Build as immutable.
-9. For playable claims, open the returned Build, Shared Session, or Replay URL
-   and inspect the visible state. After compiling an executable Build, open Web
-   Studio and use its embedded Shared Session for the Creator's first action.
-   Verify that Studio stays on the same project URL and that the Accepted Action
-   appears in the same Session State and Replay. The embedded Room is not a
-   second runtime; it is the authoritative Shared Session shown inside Studio.
-10. After a pending Generation Plan is approved, use `duplicate_rule_system`
+7. Treat each returned Build as immutable.
+8. After a pending Generation Plan is approved, use `duplicate_rule_system`
     before a risky rules experiment that should keep the same project's Source
     Library. Use `activate_rule_system` through `apply_project_patch` to switch
     variants; pending plans intentionally block both operations so the approved
@@ -62,18 +57,6 @@ iteration tools, not the destination.
     `restore_build_as_rule_system` on its immutable Build. This creates a new
     active editable Rule System with `restoredFromBuildId`; it does not mutate
     the old Build, Shared Sessions, Replays, or Findings.
-11. Give friends a stable Playtest Link. Create a fresh Shared Session, then
-    apply `publish_shared_session` with the latest project version and read the
-    `playtest-link` view. Verify that URL resolves to the selected Room. A later
-    publication moves the pointer without changing old Room URLs or Replays.
-    When the Creator
-    has a named Design Hypothesis, pass its ID to `create_shared_session` and
-    verify the returned Experiment Brief before sharing. Friends see that
-    question in the browser and do not install Codex.
-12. Read `SharedSession.feedback` through `read_shared_session` or the project's
-    `sessions` view after a friend submits feedback from that URL. Friends do
-    not need an MCP write tool: the invitation URL is the write surface for
-    seat claims, intents, and feedback.
 
 ## Executable Kernel choice
 
@@ -157,8 +140,9 @@ floor.
   `nextChange` so Codex can return to the same project with a focused patch.
 - Evidence from a Session with an Experiment Brief belongs only to that
   Session's snapshotted Design Hypothesis.
-- When a creator asks to apply that feedback, use `iterate-from-finding` and
-  preserve the motivating Build, Replay, and Finding as immutable evidence.
+- When a creator asks to apply that feedback after a playable prototype exists,
+  use `$iterate-from-finding` and preserve the motivating Build, Replay, and
+  Finding as immutable evidence. Do not start there.
 - Report unsupported behavior and build warnings exactly as returned.
 
 ## Conflicts and destructive actions

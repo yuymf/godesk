@@ -1,4 +1,4 @@
 interface:
   display_name: "GoDesk basics"
-  short_description: "Turn an idea into a joinable GoDesk game"
-  default_prompt: "Use $godesk-plugin-basics to make this idea playable and share it with a friend URL."
+  short_description: "Versioning, Kernel choice, and mutation rules"
+  default_prompt: "Follow $godesk-plugin-basics operating rules. Create and share with $create-shareable-prototype."
