@@ -10,16 +10,8 @@ export const INGESTION_LIMITS = {
   maxPdfPages: 200,
 } as const;
 
-interface SourceAnchor {
-  fileId: string;
-  fileName: string;
-  pageNumber?: number;
-}
-
-interface ExtractedPage {
-  id: string;
-  kind: "pdf-page";
-  sourceAnchor: SourceAnchor;
+interface LoadedPdfPage {
+  pageNumber: number;
   text: string;
   width: number;
   height: number;
@@ -66,50 +58,12 @@ export function validateRulebookFile(file: File) {
   return "";
 }
 
-export async function extractRulebookText(file: File) {
-  const validationError = validateRulebookFile(file);
-  if (validationError) throw new Error(validationError);
-  const mimeType = normalizedMimeType(file);
-  if (TEXT_TYPES.has(mimeType)) return file.text();
-
-  const buffer = await file.arrayBuffer();
-  assertPdfHeader(new Uint8Array(buffer), file.name);
-  let loadingTask: PDFDocumentLoadingTask | undefined;
-  try {
-    const opened = await openPdfDocument(new Uint8Array(buffer));
-    loadingTask = opened.loadingTask;
-    const pdfDocument = opened.pdfDocument;
-    if (pdfDocument.numPages > INGESTION_LIMITS.maxPdfPages) {
-      throw new Error(`${file.name} 有 ${pdfDocument.numPages} 页，超过 200 页限制。`);
-    }
-    const pages: string[] = [];
-    for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
-      const page = await pdfDocument.getPage(pageNumber);
-      const content = await page.getTextContent();
-      pages.push(
-        content.items
-          .map((item) => ("str" in item ? item.str : ""))
-          .join(" ")
-          .replace(/\s+/g, " ")
-          .trim(),
-      );
-      page.cleanup();
-    }
-    const text = pages.map((page, index) => `[Page ${index + 1}]\n${page}`).join("\n\n").trim();
-    if (!text) throw new Error(`${file.name} 没有可提取的文本。`);
-    return text.slice(0, 100_000);
-  } finally {
-    await loadingTask?.destroy();
-  }
-}
-
 function assertPdfHeader(bytes: Uint8Array, name: string) {
   const header = new TextDecoder("ascii").decode(bytes.slice(0, 5));
   if (header !== "%PDF-") {
     throw new Error(`${name} 不是可读取的 PDF：文件头无效。`);
   }
 }
-
 
 async function openPdfDocument(bytes: Uint8Array) {
   const { getDocument, GlobalWorkerOptions, OPS } = await import("pdfjs-dist");
@@ -124,7 +78,6 @@ async function openPdfDocument(bytes: Uint8Array) {
   }
 }
 
-
 function canvasToBlob(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -132,6 +85,112 @@ function canvasToBlob(canvas: HTMLCanvasElement) {
       else reject(new Error("无法生成 PDF 页面预览。"));
     }, "image/webp", 0.82);
   });
+}
+
+async function loadPdfPages(file: File): Promise<LoadedPdfPage[]> {
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  assertPdfHeader(bytes, file.name);
+
+  let loadingTask: PDFDocumentLoadingTask | undefined;
+  try {
+    const opened = await openPdfDocument(bytes);
+    loadingTask = opened.loadingTask;
+    const pdfDocument = opened.pdfDocument;
+    const { OPS } = opened;
+    if (pdfDocument.numPages > INGESTION_LIMITS.maxPdfPages) {
+      throw new Error(
+        `${file.name} 有 ${pdfDocument.numPages} 页，超过 200 页限制。`,
+      );
+    }
+
+    const pages: LoadedPdfPage[] = [];
+    for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
+      const page = await pdfDocument.getPage(pageNumber);
+      const textContent = await page.getTextContent();
+      const text = textContent.items
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const operators = await page.getOperatorList();
+      const hasEmbeddedImage = operators.fnArray.some((operation) =>
+        [
+          OPS.paintImageMaskXObject,
+          OPS.paintImageMaskXObjectGroup,
+          OPS.paintImageXObject,
+          OPS.paintImageXObjectRepeat,
+          OPS.paintImageMaskXObjectRepeat,
+        ].includes(operation),
+      );
+
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(1.5, 1200 / baseViewport.width);
+      const viewport = page.getViewport({ scale });
+      const canvas = globalThis.document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await page.render({ canvas, viewport }).promise;
+      const preview = await canvasToBlob(canvas);
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+
+      pages.push({
+        pageNumber,
+        text,
+        width: Math.round(baseViewport.width),
+        height: Math.round(baseViewport.height),
+        hasEmbeddedImage,
+        preview,
+      });
+    }
+    return pages;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes(file.name)) throw error;
+    throw new Error(`${file.name} 无法读取：${message}`);
+  } finally {
+    await loadingTask?.destroy();
+  }
+}
+
+export async function extractRulebookText(file: File) {
+  const validationError = validateRulebookFile(file);
+  if (validationError) throw new Error(validationError);
+  const mimeType = normalizedMimeType(file);
+  if (TEXT_TYPES.has(mimeType)) return file.text();
+
+  const pages = await loadPdfPages(file);
+  const text = pages.map((page) => `[Page ${page.pageNumber}]\n${page.text}`).join("\n\n").trim();
+  if (!text) throw new Error(`${file.name} 没有可提取的文本。`);
+  return text.slice(0, 100_000);
+}
+
+function blobDataUrl(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error("无法读取规则书页面图片。"));
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Oversized page previews are skipped so only persistable images are claimed. */
+export async function harvestRulebookPageImages(file: File) {
+  if (normalizedMimeType(file) !== "application/pdf") return [];
+  const pages = await loadPdfPages(file);
+  const images = await Promise.all(
+    pages.map(async (page) => ({
+      name: `${file.name} · 第 ${page.pageNumber} 页`,
+      content: await blobDataUrl(page.preview),
+      pageNumber: page.pageNumber,
+    })),
+  );
+  return images
+    .filter((image, index) => pages[index].hasEmbeddedImage)
+    .filter((image) => image.content.length <= INGESTION_LIMITS.maxGenerationImageDataUrlLength)
+    .slice(0, INGESTION_LIMITS.maxGenerationImages);
 }
 
 export function validateImageAssets(files: Array<Pick<File, "name" | "size" | "type">>) {
@@ -208,103 +267,4 @@ export async function prepareImageAsset(file: File, pageNumber: number) {
   }
 
   throw new Error(`${file.name} 压缩后仍超过素材大小限制，请选择更小的图片。`);
-}
-
-async function extractPdf(
-  file: File,
-  fileId: string,
-): Promise<ExtractedPage[]> {
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  assertPdfHeader(bytes, file.name);
-
-  let loadingTask: PDFDocumentLoadingTask | undefined;
-  try {
-    const opened = await openPdfDocument(bytes);
-    loadingTask = opened.loadingTask;
-    const pdfDocument = opened.pdfDocument;
-    const { OPS } = opened;
-    if (pdfDocument.numPages > INGESTION_LIMITS.maxPdfPages) {
-      throw new Error(
-        `${file.name} 有 ${pdfDocument.numPages} 页，超过 200 页限制。`,
-      );
-    }
-
-    const pages: ExtractedPage[] = [];
-    for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
-      const page = await pdfDocument.getPage(pageNumber);
-      const textContent = await page.getTextContent();
-      const text = textContent.items
-        .map((item) => ("str" in item ? item.str : ""))
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
-      const operators = await page.getOperatorList();
-      const hasEmbeddedImage = operators.fnArray.some((operation) =>
-        [
-          OPS.paintImageMaskXObject,
-          OPS.paintImageMaskXObjectGroup,
-          OPS.paintImageXObject,
-          OPS.paintImageXObjectRepeat,
-          OPS.paintImageMaskXObjectRepeat,
-        ].includes(operation),
-      );
-
-      const baseViewport = page.getViewport({ scale: 1 });
-      const scale = Math.min(1.5, 1200 / baseViewport.width);
-      const viewport = page.getViewport({ scale });
-      const canvas = globalThis.document.createElement("canvas");
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvas, viewport }).promise;
-      const preview = await canvasToBlob(canvas);
-      canvas.width = 0;
-      canvas.height = 0;
-      page.cleanup();
-
-      pages.push({
-        id: crypto.randomUUID(),
-        kind: "pdf-page",
-        sourceAnchor: { fileId, fileName: file.name, pageNumber },
-        text,
-        width: Math.round(baseViewport.width),
-        height: Math.round(baseViewport.height),
-        hasEmbeddedImage,
-        preview,
-      });
-    }
-    return pages;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.includes(file.name)) throw error;
-    throw new Error(`${file.name} 无法读取：${message}`);
-  } finally {
-    await loadingTask?.destroy();
-  }
-}
-
-function blobDataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("无法读取规则书页面图片。"));
-    reader.onload = () => resolve(String(reader.result));
-    reader.readAsDataURL(blob);
-  });
-}
-
-/** Oversized page previews are skipped so only persistable images are claimed. */
-export async function harvestRulebookPageImages(file: File) {
-  if (normalizedMimeType(file) !== "application/pdf") return [];
-  const pages = await extractPdf(file, crypto.randomUUID());
-  const images = await Promise.all(
-    pages.map(async (page) => ({
-      name: `${file.name} · 第 ${page.sourceAnchor.pageNumber} 页`,
-      content: await blobDataUrl(page.preview),
-      pageNumber: page.sourceAnchor.pageNumber ?? 1,
-    })),
-  );
-  return images
-    .filter((image, index) => pages[index].hasEmbeddedImage)
-    .filter((image) => image.content.length <= 100_000)
-    .slice(0, 8);
 }
